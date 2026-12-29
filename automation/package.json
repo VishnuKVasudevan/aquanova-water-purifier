@@ -1,0 +1,10 @@
+{
+  "name": "aquanova-ai-automation",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "post": "node daily-poster.mjs",
+    "dry-run": "node daily-poster.mjs --dry-run"
+  }
+}

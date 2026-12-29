@@ -1,0 +1,159 @@
+{
+  "name": "AquaNova Daily AI Instagram + WhatsApp Status",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "node-cron",
+      "name": "Daily 10 AM IST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Products" },
+        "filtersUI": {
+          "values": [{ "lookupColumn": "posted", "lookupValue": "false" }]
+        },
+        "options": { "returnFirstMatch": true }
+      },
+      "id": "node-sheet",
+      "name": "Pick Next Product (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={{ $env.GEMINI_API_KEY }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'Write an engaging 80-word Instagram caption with 8 hashtags for AquaNova Pure water purifier product: ' + $json.name + '. Price: ₹' + $json.retailPrice + '. Features: ' + $json.shortDesc }] }] }) }}"
+      },
+      "id": "node-gemini",
+      "name": "Generate Caption (Gemini API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $env.HF_API_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ inputs: 'Commercial studio lifestyle photography of ' + $json.name + ' water purifier in a sunlit modern Indian kitchen, crystal clear glass of water beside it, DSLR sharp, no text or watermarks' }) }}",
+        "options": { "response": { "response": { "responseFormat": "file" } } }
+      },
+      "id": "node-hf",
+      "name": "Generate Image (Hugging Face)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.imgbb.com/1/upload?key={{ $env.IMGBB_API_KEY }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [{ "parameterType": "formBinaryData", "name": "image", "inputDataFieldName": "data" }]
+        }
+      },
+      "id": "node-imgbb",
+      "name": "Upload Image (ImgBB)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.IG_USER_ID }}/media",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ image_url: $('Upload Image (ImgBB)').item.json.data.url, caption: $('Generate Caption (Gemini API)').item.json.candidates[0].content.parts[0].text, access_token: $env.META_ACCESS_TOKEN }) }}"
+      },
+      "id": "node-ig-container",
+      "name": "Create IG Media Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.IG_USER_ID }}/media_publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ creation_id: $json.id, access_token: $env.META_ACCESS_TOKEN }) }}"
+      },
+      "id": "node-ig-publish",
+      "name": "Publish to Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1400, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://waha:3000/api/default/status/image",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ file: { mimetype: 'image/jpeg', url: $('Upload Image (ImgBB)').item.json.data.url, filename: 'daily-product.jpg' }, caption: $('Generate Caption (Gemini API)').item.json.candidates[0].content.parts[0].text.slice(0, 680) }) }}"
+      },
+      "id": "node-waha",
+      "name": "Post WhatsApp Status (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1400, 440]
+    }
+  ],
+  "connections": {
+    "Daily 10 AM IST Trigger": {
+      "main": [[{ "node": "Pick Next Product (Google Sheets)", "type": "main", "index": 0 }]]
+    },
+    "Pick Next Product (Google Sheets)": {
+      "main": [
+        [
+          { "node": "Generate Caption (Gemini API)", "type": "main", "index": 0 },
+          { "node": "Generate Image (Hugging Face)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Generate Image (Hugging Face)": {
+      "main": [[{ "node": "Upload Image (ImgBB)", "type": "main", "index": 0 }]]
+    },
+    "Upload Image (ImgBB)": {
+      "main": [
+        [
+          { "node": "Create IG Media Container", "type": "main", "index": 0 },
+          { "node": "Post WhatsApp Status (WAHA)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Create IG Media Container": {
+      "main": [[{ "node": "Publish to Instagram", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "timezone": "Asia/Kolkata" }
+}

@@ -1,0 +1,30 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: aquanova-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n-daily-instagram-workflow.json:/data/workflow.json:ro
+
+  #Optional: WAHA open-source WhatsApp HTTP API (use a secondary number)
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: aquanova-waha
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - WAHA_PRINT_QR=true
+      - WAHA_DASHBOARD_ENABLED=true
+    volumes:
+      - ./waha-sessions:/app/.sessions
+
+volumes:
+  n8n_data:

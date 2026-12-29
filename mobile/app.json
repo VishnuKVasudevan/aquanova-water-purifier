@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "AquaNova Pure",
+    "slug": "aquanova-water-purifier",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#0284c7"
+    },
+    "android": {
+      "package": "com.aquanova.waterpurifier",
+      "adaptiveIcon": {
+        "backgroundColor": "#0284c7"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aquanova.waterpurifier"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#0284c7"
+        }
+      ]
+    ]
+  }
+}

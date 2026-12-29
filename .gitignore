@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.expo/
+dist/
+dist-ssr/
+build/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+*.key.json
+serviceAccountKey.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+
+# Android / Native
+android/
+ios/
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Automation temp files
+automation/output/
+automation/waha-sessions/
+admin/.local-sync-data.json
